@@ -377,6 +377,9 @@ jobs:
         run: |
           python3 ./build.py --portable --hwcodec --flutter --vram --skip-portable-pack
           mv ./flutter/build/windows/x64/runner/Release ./rustdesk
+          mv ./rustdesk/rustdesk.exe "./rustdesk/${{ env.CUSTOM_APPNAME }}.exe"
+          test -f "./rustdesk/${{ env.CUSTOM_APPNAME }}.exe"
+          ls -lh "./rustdesk/${{ env.CUSTOM_APPNAME }}.exe"
 
       - name: Inject custom_.txt
         working-directory: rustdesk
@@ -390,7 +393,7 @@ jobs:
           sed -i '/dpiAware/d' res/manifest.xml
           pushd ./libs/portable
           pip3 install -r requirements.txt
-          python3 ./generate.py -f ../../rustdesk/ -o . -e "../../rustdesk/rustdesk.exe"
+          python3 ./generate.py -f ../../rustdesk/ -o . -e "../../rustdesk/${{ env.CUSTOM_APPNAME }}.exe"
           popd
           mkdir -p ./SignOutput
           mv ./target/release/rustdesk-portable-packer.exe "./SignOutput/${{ env.CUSTOM_FILENAME }}-${{ env.VERSION }}-x86_64.exe"
@@ -403,7 +406,7 @@ jobs:
         continue-on-error: true
         run: |
           $appNs = "${{ env.CUSTOM_FILENAME }}" -replace '\s','_'
-          Copy-Item "./rustdesk/${{ env.CUSTOM_FILENAME }}.exe" "./rustdesk/$appNs.exe" -ErrorAction SilentlyContinue
+          if (-not (Test-Path "./rustdesk/$appNs.exe")) { throw "Executable not found: ./rustdesk/$appNs.exe" }
           pushd ./res/msi
           python preprocess.py --app-name "$appNs" --arp -d ../../rustdesk
           nuget restore msi.sln
